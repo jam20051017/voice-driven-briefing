@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云启科技 · 2024 年度经营汇报</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="stage">
+  <header class="top">
+    <div class="top__left">
+      <span class="logo"></span>
+      <span class="top__org" id="orgName">云启科技</span>
+      <span class="top__sep">/</span>
+      <span class="top__doc" id="docName">2024 年度经营汇报</span>
+    </div>
+    <div class="top__right">
+      <span class="badge" id="badge">就绪</span>
+      <button class="iconbtn" id="themeBtn" title="切换明暗">◐</button>
+      <button class="iconbtn" id="panelBtn" title="演讲者面板 (P)">☰</button>
+    </div>
+  </header>
+
+  <main class="canvas" id="canvas"></main>
+
+  <footer class="foot">
+    <div class="foot__pager" id="pager"></div>
+    <div class="foot__hint">
+      <kbd>按住空格</kbd> 说话 · <kbd>←</kbd><kbd>→</kbd> 翻页 · <kbd>P</kbd> 面板
+    </div>
+  </footer>
+
+  <div class="live" id="live">
+    <span class="live__dot"></span>
+    <span class="live__text" id="liveText">正在聆听…</span>
+  </div>
+
+  <aside class="panel" id="panel">
+    <div class="panel__head">
+      <span>演讲者面板</span>
+      <button class="iconbtn" id="panelClose">✕</button>
+    </div>
+
+    <div class="panel__body">
+      <div class="pblock">
+        <div class="pblock__title">语音输入</div>
+        <button class="mic" id="micBtn">按住说话 / 点击开始</button>
+        <div class="pstatus" id="status">正在初始化的麦克风…</div>
+      </div>
+
+      <div class="pblock">
+        <div class="pblock__title">手动模拟（没有麦克风时用）</div>
+        <input id="manual" placeholder="输入一句话，回车模拟语音" autocomplete="off">
+        <div class="chips" id="samples"></div>
+      </div>
+
+      <div class="pblock">
+        <div class="pblock__title">检索候选</div>
+        <div class="cands" id="cands"><div class="empty">还没有听到内容</div></div>
+      </div>
+
+      <div class="pblock">
+        <div class="pblock__title">识别记录</div>
+        <div class="log" id="log"></div>
+      </div>
+
+      <div class="pblock pblock--row">
+        <label class="switch">
+          <input type="checkbox" id="rehearse" checked>
+          <span></span> 彩排缓存
+        </label>
+        <button class="linkbtn" id="clearCache">清空缓存</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script src="kb.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
