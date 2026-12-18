@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云启助手 · 运行环境体检</title>
+<style>
+  :root {
+    --font: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Source Han Sans SC", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Mono", "Consolas", "SF Mono", ui-monospace, monospace;
+    --bg: #fbfaf6;
+    --ink: #15171c;
+    --ink-2: #5e646f;
+    --ink-3: #9aa1ac;
+    --line: rgba(21, 23, 28, .10);
+    --line-2: rgba(21, 23, 28, .18);
+    --accent: #e5533d;
+    --ok: #1c7a4c;
+    --warn: #b07a12;
+    --bad: #cf3f27;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    padding: 48px 40px 96px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  .kicker {
+    font-size: 12px; letter-spacing: .16em; color: var(--accent);
+    text-transform: uppercase; font-weight: 600; margin-bottom: 14px;
+  }
+  h1 { font-size: 34px; letter-spacing: -.02em; font-weight: 700; margin-bottom: 10px; }
+  .sub { font-size: 15px; color: var(--ink-2); max-width: 640px; margin-bottom: 28px; }
+
+  .verdict {
+    display: flex; align-items: baseline; gap: 16px;
+    border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line);
+    padding: 18px 0; margin-bottom: 8px;
+  }
+  .verdict__grade { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+  .verdict__grade.ok { color: var(--ok); }
+  .verdict__grade.warn { color: var(--warn); }
+  .verdict__grade.bad { color: var(--bad); }
+  .verdict__text { font-size: 15px; color: var(--ink-2); flex: 1; }
+  .verdict__text b { color: var(--ink); font-weight: 600; }
+
+  .rows { margin-top: 22px; }
+  .row {
+    display: grid; grid-template-columns: 26px 1fr 1.15fr;
+    gap: 14px; align-items: start;
+    padding: 13px 0; border-bottom: 1px solid var(--line);
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; margin-top: 9px;
+    background: var(--ink-3);
+  }
+  .row.ok .dot { background: var(--ok); }
+  .row.warn .dot { background: var(--warn); }
+  .row.bad .dot { background: var(--bad); }
+  .row__k { font-size: 14.5px; font-weight: 600; }
+  .row__k small { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+  .row__v { font-family: var(--mono); font-size: 13px; color: var(--ink-2); word-break: break-all; padding-top: 1px; }
+  .row__v b { color: var(--ink); font-weight: 600; font-family: var(--font); }
+  .row.bad .row__v b { color: var(--bad); }
+  .row.warn .row__v b { color: var(--warn); }
+
+  .acts { display: flex; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-size: 14px; padding: 10px 18px; cursor: pointer;
+    border: 1px solid var(--line-2); background: #fff; color: var(--ink);
+    border-radius: 999px; transition: .16s;
+  }
+  button:hover { border-color: var(--ink); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.primary:hover { background: #000; }
+
+  .log {
+    margin-top: 26px; padding: 16px 18px; background: #fff;
+    border: 1px solid var(--line); font-family: var(--mono);
+    font-size: 12.5px; color: var(--ink-2); white-space: pre-wrap;
+    line-height: 1.8; min-height: 56px; display: none;
+  }
+  .log.on { display: block; }
+
+  .note {
+    margin-top: 26px; font-size: 13px; color: var(--ink-3); line-height: 1.9;
+    border-top: 1px solid var(--line); padding-top: 16px;
+  }
+  .note b { color: var(--ink-2); }
+  @media (max-width: 720px) {
+    body { padding: 28px 20px 64px; }
+    .row { grid-template-columns: 20px 1fr; }
+    .row__v { grid-column: 2; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Environment Check</div>
+  <h1>运行环境体检</h1>
+  <p class="sub">
+    在目标机上打开这一页，就能知道这台机器跑不跑得动。所有检测都在浏览器本地完成，
+    只有「语音识别联网」一项会发起一次网络请求。
+  </p>
+
+  <div class="verdict">
+    <div class="verdict__grade" id="grade">—</div>
+    <div class="verdict__text" id="verdictText">点下面的按钮开始检测。</div>
+  </div>
+
+  <div class="rows" id="rows"></div>
+
+  <div class="acts">
+    <button class="primary" id="btnRun">开始体检</button>
+    <button id="btnModel" disabled>实测向量模型</button>
+    <button id="btnMic" disabled>测试麦克风</button>
+    <button id="btnCopy" disabled>复制报告</button>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <div class="note">
+    <b>判读标准：</b>红点 = 这台机器上该功能跑不起来，必须处理；黄点 = 能跑但有代价，建议降级；
+    绿点 = 正常。<b>向量模型</b>那一条最耗内存，4GB 机器如果报黄，就用
+    <b>?lite=1</b> 启动，检索会自动切到纯关键词，功能不缺、内存省一半。
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var rowsEl = document.getElementById('rows');
+  var logEl = document.getElementById('log');
+  var gradeEl = document.getElementById('grade');
+  var verdictEl = document.getElementById('verdictText');
+  var report = [];
+  var items = [];
+
+  function log(s) {
+    logEl.classList.add('on');
+    logEl.textContent += s + '\n';
+  }
+
+  function add(key, sub, level, value, note) {
+    items.push({ key: key, level: level, value: value, note: note || '' });
+    var row = document.createElement('div');
+    row.className = 'row ' + level;
+    row.innerHTML =
+      '<span class="dot"></span>' +
+      '<div class="row__k">' + key + (sub ? '<small>' + sub + '</small>' : '') + '</div>' +
+      '<div class="row__v">' + value + (note ? '<br><span style="color:var(--ink-3)">' + note + '</span>' : '') + '</div>';
+    rowsEl.appendChild(row);
+    report.push(key + '：' + value.replace(/<[^>]+>/g, '') + (note ? '（' + note.replace(/<[^>]+>/g, '') + '）' : ''));
+  }
+
+  /* ---------------- 各检测项 ---------------- */
+
+  function checkAccess() {
+    var http = location.protocol === 'http:' || location.protocol === 'https:';
+    add('访问方式', '麦克风能否使用的前提', http ? 'ok' : 'bad',
+      http ? 'http:// 正常' : 'file:// 直接打开',
+      http ? location.href.replace(/[?#].*/, '') : 'file:// 下浏览器禁止麦克风，必须用启动器或本地服务打开');
+  }
+
+  function checkScreen() {
+    var w = screen.width, h = screen.height;
+    var touch = navigator.maxTouchPoints || 0;
+    var level = 'ok';
+    if (w < 1280) level = 'warn';
+    add('屏幕', '排版基准是 1920×1080', level,
+      w + ' × ' + h + ' · DPR ' + (window.devicePixelRatio || 1),
+      touch ? '触控点数 ' + touch + (touch >= 10 ? '，可做手势翻页' : '') : '无触控');
+  }
+
+  function checkBrowser() {
+    var ua = navigator.userAgent;
+    var m = ua.match(/(Edg|Chrome|Firefox)\/(\d+)/);
+    var name = m ? m[1] : '未知内核';
+    var ver = m ? parseInt(m[2], 10) : 0;
+    var level = 'ok', note = '';
+    if (name === 'Firefox') { level = 'warn'; note = 'Firefox 没有 Web Speech，语音要走自建 ASR'; }
+    else if (ver && ver < 86) { level = 'bad'; note = '内核过旧，不支持 WASM SIMD，向量模型无法运行'; }
+    else if (ver && ver < 100) { level = 'warn'; note = '内核偏旧（Win7 最高到 109），建议确认启动器用的是 Edge'; }
+    add('浏览器内核', '决定 WASM 与语音 API 是否可用', level,
+      name + ' ' + (ver || '?'), note || '版本正常');
+    window.__browser = { name: name, ver: ver };
+  }
+
+  function checkCpu() {
+    var n = navigator.hardwareConcurrency || 0;
+    var level = n >= 4 ? 'ok' : (n >= 2 ? 'warn' : 'bad');
+    add('CPU 逻辑核数', '向量编码与视频解码都吃 CPU', level,
+      n ? n + ' 核' : '读不到',
+      n && n <= 2 ? '编码会明显变慢，建议 lite 模式' : '够用');
+  }
+
+  function checkMem() {
+    var dm = navigator.deviceMemory;
+    var heap = (performance.memory && performance.memory.jsHeapSizeLimit)
+      ? Math.round(performance.memory.jsHeapSizeLimit / 1048576) + ' MB 堆上限' : '';
+    var level = 'ok', note = '';
+    if (dm) {
+      if (dm <= 2) { level = 'bad'; note = '内存太小，向量模型会拖垮页面，必须 lite 模式'; }
+      else if (dm <= 4) { level = 'warn'; note = '4GB 属紧张：开向量模型后浏览器总占用约 1GB，建议先实测再决定'; }
+      else note = '充裕';
+    } else {
+      level = 'warn'; note = '浏览器不报告内存（非 Chromium），需人工确认';
+    }
+    add('内存', '4GB 是这台机器的关键瓶颈', level,
+      (dm ? '约 ' + dm + ' GB' : '未知') + (heap ? ' · ' + heap : ''), note);
+    window.__mem = dm;
+  }
+
+  function checkWasm() {
+    var ok = typeof WebAssembly === 'object' && typeof WebAssembly.instantiate === 'function';
+    add('WebAssembly', '向量模型与推理库的运行基础', ok ? 'ok' : 'bad',
+      ok ? '支持' : '不支持', ok ? '' : '浏览器太旧，向量检索不可用');
+  }
+
+  function checkGpu() {
+    var info = '';
+    try {
+      var c = document.createElement('canvas');
+      var gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (gl) {
+        var ext = gl.getExtension('WEBGL_debug_renderer_info');
+        info = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      }
+    } catch (e) {}
+    add('显卡 / 图形', '1080p 视频硬解与滚动流畅度', info ? 'ok' : 'warn',
+      info || '无 WebGL', info ? '' : '可能走软件渲染，视频和动画会掉帧');
+  }
+
+  function checkVideo() {
+    var v = document.createElement('video');
+    var h264 = v.canPlayType('video/mp4; codecs="avc1.42E01E"');
+    var hevc = v.canPlayType('video/mp4; codecs="hvc1"');
+    add('视频解码', '宣传片是 H.264 MP4', h264 ? 'ok' : 'bad',
+      'H.264 ' + (h264 ? '可播' : '不支持') + ' · H.265 ' + (hevc ? '可播' : '不支持'),
+      h264 ? '素材统一用 H.264，不要用 H.265 导出' : '这台机器放不了视频，需换素材格式');
+  }
+
+  function checkFont() {
+    function has(name) {
+      var c = document.createElement('canvas').getContext('2d');
+      var base = 'monospace';
+      c.font = '72px ' + base;
+      var w0 = c.measureText('中文测试ABC').width;
+      c.font = '72px "' + name + '", ' + base;
+      return Math.abs(c.measureText('中文测试ABC').width - w0) > 0.5;
+    }
+    var list = ['Microsoft YaHei', 'Microsoft YaHei UI', 'SimHei', 'SimSun', 'Source Han Sans SC'];
+    var found = list.filter(has);
+    add('中文字体', '决定标题与数字的排版效果', found.length ? 'ok' : 'warn',
+      found.length ? found.join(' / ') : '未检出常见中文字体',
+      found.indexOf('Microsoft YaHei') === -1 ? '缺微软雅黑，标题会掉到宋体，观感会差一档' : '');
+  }
+
+  function checkSpeechApi() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    add('语音识别接口', 'Chrome 的 Web Speech', SR ? 'ok' : 'bad',
+      SR ? '接口存在' : '接口不存在',
+      SR ? '接口在，但音频要送到谷歌服务器，能不能用取决于下一项' : '只能接自建 ASR（Vosk / sherpa-onnx）');
+  }
+
+  function checkSpeechNet() {
+    return new Promise(function (resolve) {
+      var done = false;
+      var t0 = Date.now();
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        var ms = Date.now() - t0;
+        add('语音识别联网', 'Web Speech 的真实瓶颈', ok ? 'ok' : 'bad',
+          ok ? '可达（' + ms + ' ms）' : '不可达（超时 ' + ms + ' ms）',
+          ok ? '可以用浏览器自带识别' : '内网/断网环境下 Web Speech 一定失败，必须换本地 ASR');
+        resolve();
+      }
+      try {
+        var ctl = new AbortController();
+        var timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} finish(false); }, 3500);
+        fetch('https://www.google.com/generate_204', { mode: 'no-cors', cache: 'no-store', signal: ctl.signal })
+          .then(function () { clearTimeout(timer); finish(true); })
+          .catch(function () { clearTimeout(timer); finish(false); });
+      } catch (e) { finish(false); }
+    });
+  }
+
+  function checkMicDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+      add('麦克风设备', '外接设备是否被系统识别', 'bad', '接口不可用', '');
+      return Promise.resolve();
+    }
+    var p = navigator.mediaDevices.enumerateDevices().then(function (ds) {
+      var mics = ds.filter(function (d) { return d.kind === 'audioinput'; });
+      var labeled = mics.filter(function (d) { return d.label; });
+      add('麦克风设备', '外接设备是否被系统识别', mics.length ? 'ok' : 'bad',
+        mics.length + ' 个音频输入' + (labeled.length ? '：' + labeled.map(function (d) { return d.label; }).join('、') : ''),
+        mics.length ? (labeled.length ? '' : '未授权，设备名隐藏；点「测试麦克风」授权后可见') : '系统没认到麦克风，先查驱动和接口');
+    }).catch(function () {
+      add('麦克风设备', '', 'warn', '枚举失败', '');
+    });
+    /* 某些环境下枚举会一直挂着，不能让总结论卡住 */
+    var settled = false;
+    p.then(function () { settled = true; }, function () { settled = true; });
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        if (!settled) add('麦克风设备', '外接设备是否被系统识别', 'warn', '枚举超时',
+          '浏览器没返回设备列表，点「测试麦克风」直接试一次');
+        resolve();
+      }, 4000);
+    });
+  }
+
+  /* ---------------- 向量模型实测 ---------------- */
+
+  function testModel() {
+    var btn = document.getElementById('btnModel');
+    btn.disabled = true;
+    btn.textContent = '加载中…';
+    log('开始加载本地向量模型…');
+    var t0 = performance.now();
+    import('./vendor/transformers.min.js').then(function (mod) {
+      var env = mod.env;
+      env.allowRemoteModels = false;
+      env.allowLocalModels = true;
+      env.localModelPath = new URL('models/', location.href).href;
+      env.backends.onnx.wasm.wasmPaths = new URL('vendor/', location.href).href;
+      env.backends.onnx.wasm.numThreads = 1;
+      return mod.pipeline('feature-extraction', 'bge-small-zh-v1.5', { quantized: true })
+        .then(function (pipe) {
+          var t1 = performance.now();
+          log('模型就绪，用时 ' + Math.round(t1 - t0) + ' ms，开始编码…');
+          return pipe('为这个句子生成表示以用于检索相关文章：华东那边生意怎么样',
+            { pooling: 'mean', normalize: true }).then(function (out) {
+            var t2 = performance.now();
+            var dim = out.data ? out.data.length : 0;
+            var load = Math.round(t1 - t0), enc = Math.round(t2 - t1);
+            var level = load < 8000 && enc < 600 ? 'ok' : (load < 20000 && enc < 1500 ? 'warn' : 'bad');
+            add('向量模型实测', '本机真实加载与编码耗时', level,
+              '加载 ' + load + ' ms · 编码 ' + enc + ' ms · ' + dim + ' 维',
+              level === 'ok' ? '检索可以开向量召回' : (level === 'warn' ? '能跑但偏慢，可考虑 lite 模式' : '太慢或异常，建议 lite 模式'));
+            log('完成：加载 ' + load + ' ms，单句编码 ' + enc + ' ms，维度 ' + dim + '。');
+            btn.textContent = '重新实测';
+            btn.disabled = false;
+            grade();
+          });
+        });
+    }).catch(function (e) {
+      add('向量模型实测', '本机真实加载与编码耗时', 'bad', '加载失败',
+        String(e && e.message || e).slice(0, 90));
+      log('失败：' + (e && e.message || e));
+      btn.textContent = '重新实测';
+      btn.disabled = false;
+      grade();
+    });
+  }
+
+  /* ---------------- 麦克风实测 ---------------- */
+
+  function testMic() {
+    var btn = document.getElementById('btnMic');
+    btn.disabled = true;
+    btn.textContent = '请求权限…';
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      var tr = st.getAudioTracks()[0];
+      var label = tr && tr.label || '默认设备';
+      var s = tr && tr.getSettings ? tr.getSettings() : {};
+      add('麦克风实测', '能否真的采到声音', 'ok',
+        label + (s.sampleRate ? ' · ' + s.sampleRate + ' Hz' : ''),
+        '采集正常，语音输入可用');
+      log('麦克风打开成功：' + label);
+      st.getTracks().forEach(function (t) { t.stop(); });
+      btn.textContent = '再测一次';
+      btn.disabled = false;
+      grade();
+    }).catch(function (e) {
+      add('麦克风实测', '能否真的采到声音', 'bad', '打开失败',
+        (e && e.name || '') + '：检查系统隐私设置里是否允许应用访问麦克风');
+      log('麦克风失败：' + (e && e.name));
+      btn.textContent = '再测一次';
+      btn.disabled = false;
+      grade();
+    });
+  }
+
+  /* ---------------- 汇总 ---------------- */
+
+  function grade() {
+    var bad = items.filter(function (i) { return i.level === 'bad'; }).length;
+    var warn = items.filter(function (i) { return i.level === 'warn'; }).length;
+    var g, t, cls;
+    if (bad) {
+      cls = 'bad'; g = bad + ' 项不通';
+      t = '这台机器有 <b>' + bad + '</b> 项硬性不满足，需要处理后再上。看红点那几行。';
+    } else if (warn) {
+      cls = 'warn'; g = warn + ' 项注意';
+      t = '可以跑。<b>' + warn + '</b> 项需要留意，按黄点后面的建议调一下更稳。';
+    } else {
+      cls = 'ok'; g = '可跑';
+      t = '全部通过，这台机器可以正常跑，向量检索也可以开。';
+    }
+    gradeEl.className = 'verdict__grade ' + cls;
+    gradeEl.textContent = g;
+    verdictEl.innerHTML = t;
+    document.getElementById('btnCopy').disabled = false;
+    document.getElementById('btnMic').disabled = false;
+  }
+
+  function copyReport() {
+    var head = [
+      '云启助手 · 环境体检报告',
+      new Date().toLocaleString('zh-CN'),
+      '页面：' + location.href,
+      'UA：' + navigator.userAgent,
+      '判定：' + gradeEl.textContent,
+      '—'.repeat(30)
+    ].join('\n');
+    var text = head + '\n' + report.join('\n');
+    var done = function () {
+      var b = document.getElementById('btnCopy');
+      b.textContent = '已复制';
+      setTimeout(function () { b.textContent = '复制报告'; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallback(text, done); });
+    } else fallback(text, done);
+  }
+
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { log(text); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------------- 运行 ---------------- */
+
+  function run() {
+    rowsEl.innerHTML = '';
+    items = []; report = [];
+    logEl.textContent = '';
+    document.getElementById('btnRun').disabled = true;
+    document.getElementById('btnModel').disabled = true;
+    document.getElementById('btnMic').disabled = true;
+    document.getElementById('btnCopy').disabled = true;
+    gradeEl.className = 'verdict__grade';
+    gradeEl.textContent = '…';
+    verdictEl.textContent = '正在检测…';
+
+    var steps = [
+      checkAccess, checkScreen, checkBrowser, checkCpu, checkMem,
+      checkWasm, checkGpu, checkVideo, checkFont, checkSpeechApi
+    ];
+    var i = 0;
+    var finished = false;
+    function done() {
+      if (finished) return;
+      finished = true;
+      document.getElementById('btnRun').disabled = false;
+      document.getElementById('btnRun').textContent = '重新体检';
+      document.getElementById('btnModel').disabled = false;
+      grade();
+      log('基础检测完成。建议继续点「实测向量模型」和「测试麦克风」。');
+      /* diag.html?model=1 连向量模型一起测，适合远程让用户点一次就跑完 */
+      if (/[?&]model=1/.test(location.search) && !window.__autoModel) {
+        window.__autoModel = true;
+        setTimeout(testModel, 400);
+      }
+    }
+    (function next() {
+      if (i >= steps.length) {
+        checkSpeechNet().then(checkMicDevices).then(done);
+        setTimeout(done, 12000);   /* 兜底：任何一步挂住也要出结论 */
+        return;
+      }
+      try { steps[i](); } catch (e) { log('检测项出错：' + e.message); }
+      i++;
+      setTimeout(next, 40);
+    })();
+  }
+
+  document.getElementById('btnRun').addEventListener('click', run);
+  document.getElementById('btnModel').addEventListener('click', testModel);
+  document.getElementById('btnMic').addEventListener('click', testMic);
+  document.getElementById('btnCopy').addEventListener('click', copyReport);
+
+  /* 打开即自动跑一遍基础项 */
+  window.addEventListener('load', function () { setTimeout(run, 120); });
+})();
+</script>
+</body>
+</html>

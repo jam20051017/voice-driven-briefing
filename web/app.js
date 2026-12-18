@@ -8,17 +8,221 @@
     cards: document.getElementById('cards'),
     tail: document.getElementById('tail'),
     tailChips: document.getElementById('tailChips'),
-    hero: document.getElementById('hero'),
-    heroChips: document.getElementById('heroChips'),
+    home: document.getElementById('home'),
+    homeChips: document.getElementById('homeChips'),
+    greet: document.getElementById('greet'),
+    homeSub: document.getElementById('homeSub'),
+    homeState: document.getElementById('homeState'),
+    clock: document.getElementById('clock'),
+    clockDay: document.getElementById('clockDay'),
+    orbHome: document.getElementById('orbHome'),
+    orbDock: document.getElementById('orbDock'),
+    dockState: document.getElementById('dockState'),
     live: document.getElementById('liveText'),
     voice: document.getElementById('voice'),
     mic: document.getElementById('micBtn'),
     toast: document.getElementById('toast'),
-    picks: document.getElementById('picks')
+    picks: document.getElementById('picks'),
+    stage: document.getElementById('stage'),
+    stageBody: document.getElementById('stageBody'),
+    stageTitle: document.getElementById('stageTitle'),
+    stageKind: document.getElementById('stageKind'),
+    stageFoot: document.getElementById('stageFoot'),
+    stagePrev: document.getElementById('stagePrev'),
+    stageNext: document.getElementById('stageNext')
   };
 
   var cardEls = {};
   var covered = [];
+
+  /* ---------------- 助手形象 · 视图 · 时钟 ---------------- */
+
+  var BODY = document.body;
+
+  function orbSVG(key) {
+    return '<svg class="orb__svg" viewBox="0 0 120 120" aria-hidden="true">' +
+      '<defs>' +
+        '<radialGradient id="og-' + key + '" cx="34%" cy="24%" r="88%">' +
+          '<stop offset="0" stop-color="#ffffff"/>' +
+          '<stop offset="28%" stop-color="#FDF8F5"/>' +
+          '<stop offset="62%" stop-color="#F6E6DE"/>' +
+          '<stop offset="88%" stop-color="#EBD1C6"/>' +
+          '<stop offset="100%" stop-color="#DDBBAD"/>' +
+        '</radialGradient>' +
+        '<radialGradient id="oh-' + key + '" cx="50%" cy="50%" r="50%">' +
+          '<stop offset="0" stop-color="#ffffff" stop-opacity="0.92"/>' +
+          '<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>' +
+        '</radialGradient>' +
+        '<linearGradient id="or-' + key + '" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#F0836A"/>' +
+          '<stop offset="1" stop-color="#CE4029"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<circle class="orb__pulse" cx="60" cy="60" r="46" fill="none" stroke="url(#or-' + key + ')" stroke-width="1" stroke-opacity="0.40"/>' +
+      '<circle class="orb__pulse orb__pulse--2" cx="60" cy="60" r="46" fill="none" stroke="url(#or-' + key + ')" stroke-width="1" stroke-opacity="0.28"/>' +
+      '<circle class="orb__dash" cx="60" cy="60" r="49" fill="none" stroke="url(#or-' + key + ')" stroke-width="1.4" stroke-opacity="0.34" stroke-dasharray="3 8" stroke-linecap="round"/>' +
+      '<circle cx="60" cy="60" r="40" fill="url(#og-' + key + ')"/>' +
+      '<ellipse cx="48" cy="41" rx="19" ry="13" fill="url(#oh-' + key + ')" opacity="0.85"/>' +
+      '<circle cx="60" cy="60" r="40" fill="none" stroke="rgba(120,70,55,0.12)" stroke-width="0.8"/>' +
+      '<g class="orb__eyes" fill="#1B1F27">' +
+        '<ellipse cx="48" cy="51" rx="3.4" ry="6"/>' +
+        '<ellipse cx="72" cy="51" rx="3.4" ry="6"/>' +
+      '</g>' +
+      '<g fill="#ffffff" opacity="0.9">' +
+        '<circle cx="49.2" cy="48.4" r="1.05"/>' +
+        '<circle cx="73.2" cy="48.4" r="1.05"/>' +
+      '</g>' +
+      '<path class="orb__smile" d="M51.5 68 Q60 75 68.5 68" fill="none" stroke="#2A2F38" stroke-width="2.4" stroke-opacity="0.45" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+
+  var MOODS = ['idle', 'listen', 'think', 'speak'];
+
+  function setMood(m) {
+    MOODS.forEach(function (x) { BODY.classList.remove('mood-' + x); });
+    BODY.classList.add('mood-' + m);
+
+    if (el.dockState) {
+      el.dockState.textContent = {
+        idle: '在线', listen: '正在听…', think: '检索中…', speak: '输出中'
+      }[m];
+    }
+    var b = el.homeState && el.homeState.querySelector('b');
+    if (b) {
+      b.textContent = { idle: '待命中', listen: '正在听', think: '在找资料', speak: '在讲' }[m];
+    }
+  }
+
+  function setView(v) {
+    if (BODY.getAttribute('data-view') === v) return;
+    BODY.setAttribute('data-view', v);
+    if (v === 'home') window.scrollTo(0, 0);
+  }
+
+  function toDoc() { setView('doc'); }
+
+  function tickClock() {
+    var d = new Date();
+    var h = d.getHours();
+    if (el.clock) {
+      el.clock.textContent = ('0' + h).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    }
+    if (el.clockDay) {
+      var wk = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+      el.clockDay.textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + wk;
+    }
+    if (el.greet) {
+      el.greet.textContent = h < 6 ? '夜深了' : h < 9 ? '早上好' : h < 12 ? '上午好'
+        : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+    }
+  }
+
+  /* ---------------- 媒体层：视频 / PPT / PDF ---------------- */
+
+  var media = { open: false, page: null, index: 0, video: null };
+
+  function mediaHTML(page) {
+    var d = page.data || {};
+    if (d.kind === 'video') {
+      return '<video id="stageVideo" src="' + d.src + '"' +
+        (d.poster ? ' poster="' + d.poster + '"' : '') +
+        ' controls autoplay playsinline preload="metadata"></video>';
+    }
+    if (d.kind === 'slides') {
+      return '<img id="stageImg" src="' + d.slides[0] + '" alt="">';
+    }
+    if (d.kind === 'pdf') {
+      return '<iframe src="' + d.src + '#toolbar=0&navpanes=0&view=Fit"></iframe>';
+    }
+    return '';
+  }
+
+  function openMedia(page) {
+    var d = page.data || {};
+    media.open = true;
+    media.page = page;
+    media.index = 0;
+
+    el.stageKind.textContent = d.kind === 'video' ? '视频'
+      : d.kind === 'slides' ? '演示文稿' : '文档';
+    el.stageTitle.textContent = page.title;
+    el.stageBody.innerHTML = mediaHTML(page);
+    media.video = document.getElementById('stageVideo');
+    if (media.video) {
+      /* 无手势环境下 autoplay 可能被拦，显式再试一次，失败就交给原生控件 */
+      try {
+        var pr = media.video.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      } catch (e) {}
+    }
+    el.stage.classList.add('on');
+    el.stage.setAttribute('aria-hidden', 'false');
+    updateStage();
+    setMood('speak');
+  }
+
+  function updateStage() {
+    var d = (media.page && media.page.data) || {};
+    var slides = d.kind === 'slides' ? d.slides : null;
+    var multi = !!slides && slides.length > 1;
+
+    el.stagePrev.style.display = multi ? '' : 'none';
+    el.stageNext.style.display = multi ? '' : 'none';
+    el.stagePrev.disabled = media.index <= 0;
+    el.stageNext.disabled = !multi || media.index >= slides.length - 1;
+
+    var foot = [];
+    if (multi) {
+      foot.push('<span class="stage__dots">' + slides.map(function (_, i) {
+        return '<i class="' + (i === media.index ? 'on' : '') + '"></i>';
+      }).join('') + '</span>');
+    }
+    if (d.meta) foot.push('<span>' + d.meta + '</span>');
+    foot.push('<span>' + (multi ? '说「下一页」「收起」也行' : d.kind === 'video' ? '说「暂停」「收起」也行' : '说「收起」回到页面') + '</span>');
+    el.stageFoot.innerHTML = foot.join('<span>·</span>');
+  }
+
+  function stepMedia(dir) {
+    var d = (media.page && media.page.data) || {};
+    if (d.kind !== 'slides') return false;
+    var i = media.index + dir;
+    if (i < 0 || i >= d.slides.length) return false;
+
+    media.index = i;
+    var img = document.getElementById('stageImg');
+    if (img) {
+      img.style.animation = 'none';
+      void img.offsetWidth;
+      img.src = d.slides[i];
+      img.style.animation = '';
+    }
+    updateStage();
+    return true;
+  }
+
+  function closeMedia() {
+    if (!media.open) return false;
+    if (media.video) { try { media.video.pause(); } catch (e) {} }
+
+    el.stage.classList.remove('on');
+    el.stage.setAttribute('aria-hidden', 'true');
+    media.open = false;
+    media.page = null;
+    media.video = null;
+
+    setTimeout(function () { if (!media.open) el.stageBody.innerHTML = ''; }, 340);
+    setMood('idle');
+    return true;
+  }
+
+  function goHome() {
+    closeMedia();
+    hidePicks();
+    setView('home');
+    setMood('idle');
+    el.live.textContent = '按住空格说一句';
+    if (window.Voice) window.Voice.stop(false);
+  }
 
   /* 会话状态：只维护三个字段，用来认出"追问" */
   var session = { topicId: null, form: null };
@@ -199,9 +403,26 @@
     return '<div class="cmp">' + side(d.left, 'is-us') + side(d.right, '') + '</div>';
   }
 
+  function rMedia(page) {
+    var d = page.data || {};
+    var poster = d.poster || (d.slides && d.slides[0]) || '';
+    return '<div class="mcard">' +
+      '<div class="mcard__thumb" data-media="' + page.id + '">' +
+        (poster ? '<img src="' + poster + '" alt="">' : '') +
+        '<div class="mcard__play"><span>▶</span></div>' +
+      '</div>' +
+      '<div class="mcard__meta">' +
+        '<span>' + (d.meta || '') + '</span>' +
+        '<button class="mcard__replay" data-media="' + page.id + '">' +
+          (d.kind === 'video' ? '重新播放' : '重新打开') +
+        '</button>' +
+      '</div>' +
+      '</div>';
+  }
+
   var RENDER = {
     cover: rCover, kpi: rKpi, bar: rBar, line: rLine,
-    table: rTable, doc: rDoc, compare: rCompare
+    table: rTable, doc: rDoc, compare: rCompare, media: rMedia
   };
 
   function buildCard(page) {
@@ -228,6 +449,21 @@
 
   function present(page) {
     var node = cardEls[page.id];
+
+    /* 媒体类：在页面里留一张媒体卡作为记录，同时把内容弹到全屏层 */
+    if (page.type === 'media') {
+      if (!node) {
+        node = buildCard(page);
+        el.cards.appendChild(node);
+        cardEls[page.id] = node;
+        covered.push(page.id);
+        updateTail();
+        setTimeout(function () { node.classList.remove('sec--in'); }, 900);
+      }
+      toDoc();
+      openMedia(page);
+      return node ? 'media' : 'new';
+    }
 
     if (node) {
       node.classList.remove('is-echo');
@@ -422,10 +658,45 @@
 
   function goTo(page, via) {
     present(page);
+    toDoc();
     session.topicId = page.id;
     session.form = page.type;
     if (via !== 'stay') { try { el.toast.classList.remove('on'); } catch (e) {} }
-    if (page.id === 'cover') el.hero.classList.add('is-gone');
+  }
+
+  /* ---------------- 控制指令：媒体播放中优先响应 ---------------- */
+
+  var RE_CLOSE = /(收起|收起来|关闭|关掉|退出|不看了|回桌面|回到桌面|结束汇报|退出汇报)/;
+  var RE_NEXT = /(下一页|下一张|往后|后面一张|翻页)/;
+  var RE_PREV = /(上一页|上一张|前一张|往前)/;
+  var RE_PAUSE = /(暂停|停一下|别放了)/;
+  var RE_PLAY = /(继续|播放|放吧|接着放|开始播)/;
+  var RE_RESTART = /(重播|从头|再来一遍|重新放)/;
+
+  function control(n) {
+    if (media.open) {
+      if (RE_CLOSE.test(n)) { closeMedia(); toast('已收起'); return true; }
+      if (RE_RESTART.test(n) && media.video) {
+        media.video.currentTime = 0;
+        media.video.play();
+        return true;
+      }
+      if (RE_PAUSE.test(n) && media.video) {
+        media.video.pause();
+        toast('已暂停');
+        return true;
+      }
+      if (RE_PLAY.test(n) && media.video) {
+        media.video.play();
+        return true;
+      }
+      if (RE_NEXT.test(n)) { if (stepMedia(1)) return true; }
+      if (RE_PREV.test(n)) { if (stepMedia(-1)) return true; }
+      return false;
+    }
+
+    if (/(回桌面|回到桌面|结束汇报|退出汇报)/.test(n)) { goHome(); return true; }
+    return false;
   }
 
   var asking = 0;
@@ -434,7 +705,11 @@
     var q = String(text || '').trim();
     if (!q) return;
 
+    var n = normalize(q);
+    if (control(n)) return;
+
     var my = ++asking;
+    if (!media.open) setMood('think');
 
     resolve(q).then(function (r) {
       if (my !== asking) return;   /* 有更新的一句话，丢弃旧结果 */
@@ -447,6 +722,7 @@
         }
         if (r.via === 'model') toast('模型兜底 → ' + r.page.title);
         else if (r.via === 'local') toast('本地兜底 → ' + r.page.title);
+        if (!media.open) setMood('idle');
         return;
       }
 
@@ -454,13 +730,16 @@
         present(r.page);
         session.topicId = r.page.id;
         toast('还是这一段：' + r.page.title);
+        if (!media.open) setMood('idle');
         return;
       }
 
       showPicks(r.cands, r.because);
+      if (!media.open) setMood('idle');
     }).catch(function (e) {
       console.warn('[say] 解析失败：', e);
       toast('解析出错，用候选选一下');
+      if (!media.open) setMood('idle');
     });
   }
 
@@ -510,11 +789,13 @@
           el.mic.setAttribute('aria-pressed', 'true');
           devLock(true);
           setLive('正在听…');
+          setMood('listen');
         } else {
           el.voice.classList.remove('on');
           el.mic.setAttribute('aria-pressed', 'false');
           el.mic.style.setProperty('--lv', 0);
           devLock(false);
+          if (!media.open) setMood('idle');
         }
       },
 
@@ -626,18 +907,42 @@
       var tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
+      /* 媒体层打开时，方向键 / 空格优先交给播放器 */
+      if (media.open) {
+        if (e.key === 'Escape') { e.preventDefault(); closeMedia(); return; }
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); stepMedia(1); return; }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepMedia(-1); return; }
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (media.video) { media.video.paused ? media.video.play() : media.video.pause(); }
+          return;
+        }
+        return;
+      }
+
       if (pending.length && /^[1-3]$/.test(e.key)) {
         e.preventDefault();
         pick(parseInt(e.key, 10) - 1);
         return;
       }
-      if (e.code === 'Escape' && pending.length) { hidePicks(); return; }
+
+      if (e.code === 'Escape') {
+        if (pending.length) { hidePicks(); return; }
+        if (BODY.getAttribute('data-view') === 'home') { if (covered.length) toDoc(); return; }
+        goHome();
+        return;
+      }
+
+      /* 翻页笔 / 遥控器的按键兜底：没有语音时也能推进 */
+      if (e.key === 'PageDown') { e.preventDefault(); nextUncovered(); return; }
+      if (e.key === 'PageUp') { e.preventDefault(); window.scrollBy(0, -window.innerHeight * 0.8); return; }
 
       if (e.code === 'Space') {
         e.preventDefault();
         if (!e.repeat) start();
       }
       if (e.key === '/') { e.preventDefault(); document.getElementById('manual').focus(); }
+      if (e.key === 't' || e.key === 'T') toggleTheme();
     });
 
     window.addEventListener('keyup', function (e) {
@@ -648,7 +953,23 @@
 
     el.mic.addEventListener('mousedown', function (e) { e.preventDefault(); start(); });
     el.mic.addEventListener('mouseup', function (e) { e.preventDefault(); stop(); });
-    el.mic.addEventListener('mouseleave', function () { if (listening) stop(); });
+    el.mic.addEventListener('mouseleave', function () {
+      if (window.Voice && window.Voice.isListening()) stop();
+    });
+
+    /* 媒体层按钮 */
+    el.stagePrev.addEventListener('click', function () { stepMedia(-1); });
+    el.stageNext.addEventListener('click', function () { stepMedia(1); });
+    document.getElementById('stageClose').addEventListener('click', closeMedia);
+
+    /* 页面里的媒体卡：点一下重播 */
+    el.cards.addEventListener('click', function (ev) {
+      var t = ev.target.closest ? ev.target.closest('[data-media]') : null;
+      if (!t) return;
+      var id = t.getAttribute('data-media');
+      var p = pages.filter(function (x) { return x.id === id; })[0];
+      if (p) { toDoc(); openMedia(p); }
+    });
 
     var manual = document.getElementById('manual');
     manual.addEventListener('keydown', function (e) {
@@ -667,7 +988,7 @@
       var b = ev.target.closest('.link');
       if (b) say(b.getAttribute('data-q'));
     }
-    el.heroChips.addEventListener('click', linkHandler);
+    el.homeChips.addEventListener('click', linkHandler);
     el.tailChips.addEventListener('click', linkHandler);
 
     el.picks.addEventListener('click', function (ev) {
@@ -675,16 +996,34 @@
       if (b) pick(parseInt(b.getAttribute('data-i'), 10));
     });
 
-    document.getElementById('themeBtn').addEventListener('click', function () {
-      var root = document.documentElement;
-      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    });
+    document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+  }
+
+  function toggleTheme() {
+    var root = document.documentElement;
+    root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+
+  function nextUncovered() {
+    var rest = pages.filter(function (p) { return covered.indexOf(p.id) === -1; });
+    if (!rest.length) { toast('资料都讲完了，可以开始讨论'); return; }
+    goTo(rest[0], 'key');
   }
 
   function boot() {
-    el.heroChips.innerHTML = pages.slice(1, 5).map(function (p) {
-      return '<button class="link" data-q="' + p.ask + '">' + p.ask + '</button>';
+    el.orbHome.innerHTML = orbSVG('h');
+    el.orbDock.innerHTML = orbSVG('d');
+
+    tickClock();
+    setInterval(tickClock, 20000);
+
+    var startIds = ['overview', 'trend', 'customer', 'film'];
+    el.homeChips.innerHTML = startIds.map(function (id) {
+      var p = pages.filter(function (x) { return x.id === id; })[0];
+      return p ? '<button class="link" data-q="' + p.ask + '">' + p.ask + '</button>' : '';
     }).join('');
+
+    setMood('idle');
     updateTail();
     bind();
     initSpeech();

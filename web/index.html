@@ -2,11 +2,11 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>云启科技 · 2024 年度经营汇报</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>云启助手 · 2024 年度经营汇报</title>
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-view="home" class="mood-idle">
 
 <header class="hdr" id="hdr">
   <div class="hdr__brand">
@@ -16,13 +16,40 @@
   <button class="iconbtn" id="themeBtn" title="切换明暗">◐</button>
 </header>
 
-<main class="wrap">
-  <section class="hero" id="hero">
-    <h1>2024 年度<br>经营汇报</h1>
-    <p>按住 <kbd>空格</kbd> 说出你想讲的内容，资料会一段段出现在下面。继续说，页面会一直往下延伸。</p>
-    <div class="hero__links" id="heroChips"></div>
-  </section>
+<!-- ============ 桌面态：待机中的助手 ============ -->
+<section class="home" id="home">
+  <div class="home__top">
+    <div class="home__brand"><i></i>云启助手</div>
+    <div class="home__clock">
+      <b id="clock">--:--</b>
+      <span id="clockDay"></span>
+    </div>
+  </div>
 
+  <div class="home__core">
+    <div class="orb orb--xl" id="orbHome"></div>
+    <div class="home__eyebrow">2024 年度经营汇报</div>
+    <h1 class="home__hi" id="greet">你好</h1>
+    <p class="home__sub" id="homeSub">按住空格说一句，我把对应的资料调出来</p>
+    <div class="home__chips" id="homeChips"></div>
+  </div>
+
+  <div class="home__foot">
+    <span class="home__state" id="homeState"><i></i><b>待命中</b></span>
+    <span class="home__hint">也可以说「放一下宣传片」「看一下产品 PPT」</span>
+  </div>
+</section>
+
+<!-- ============ 内容态：角落里的小助手 ============ -->
+<div class="dock" id="dock">
+  <div class="orb orb--sm" id="orbDock"></div>
+  <div class="dock__meta">
+    <b>云启助手</b>
+    <span id="dockState">在线</span>
+  </div>
+</div>
+
+<main class="wrap">
   <div id="cards"></div>
 
   <div class="tail" id="tail">
@@ -49,6 +76,23 @@
     <span class="devwrap__l">麦克风</span>
     <select class="devsel" id="devSel" title="选择输入设备"></select>
   </span>
+</div>
+
+<!-- ============ 媒体层：视频 / PPT / PDF ============ -->
+<div class="stage" id="stage" aria-hidden="true">
+  <div class="stage__bar">
+    <div class="stage__t">
+      <span class="stage__kind" id="stageKind">视频</span>
+      <b id="stageTitle"></b>
+    </div>
+    <div class="stage__acts">
+      <button class="sbtn" id="stagePrev" title="上一页">‹</button>
+      <button class="sbtn" id="stageNext" title="下一页">›</button>
+      <button class="sbtn sbtn--wide" id="stageClose">收起</button>
+    </div>
+  </div>
+  <div class="stage__body" id="stageBody"></div>
+  <div class="stage__foot" id="stageFoot"></div>
 </div>
 
 <div class="toast" id="toast"></div>

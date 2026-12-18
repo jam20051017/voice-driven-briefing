@@ -46,3 +46,6 @@ desktop.ini
 .idea/
 .workbuddy/
 ~$*
+
+# 内嵌 Python 运行时（二进制，安装时生成）
+desktop/runtime/

@@ -148,8 +148,27 @@
     });
   }
 
+  /* 低配机器 / 手动关闭时，跳过向量模型，纯关键词检索 */
+  function vectorDisabled() {
+    var v = CFG.vector || 'auto';
+    if (v === 'off' || v === false) return true;
+    if (/[?&]lite=1/.test(location.search)) return true;
+    if (v === 'auto') {
+      var cores = navigator.hardwareConcurrency || 4;
+      var mem = navigator.deviceMemory || 4;
+      if (cores <= 2 || mem <= 2) return true;
+    }
+    return false;
+  }
+
   function init(pages, onStatus) {
     S.pages = pages;
+    if (vectorDisabled()) {
+      S.status = 'off';
+      console.info('[retrieval] 已跳过向量模型，使用关键词检索');
+      if (onStatus) onStatus('off', 0);
+      return Promise.resolve(false);
+    }
     S.status = 'loading';
     S.pct = 0;
     S.error = '';

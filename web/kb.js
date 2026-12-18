@@ -210,6 +210,46 @@ window.KB = {
         unit: '人'
       },
       note: '2024 年核心人才流失率 6.8%，低于行业均值 11.2%。'
+    },
+    {
+      id: 'film',
+      no: 'M1',
+      kicker: '宣传片',
+      title: '品牌宣传片',
+      summary: '18 秒版本，用于开场或转场，讲三年增长与产品矩阵。',
+      ask: '放一下宣传片',
+      say: '先放一段宣传片',
+      keys: ['宣传片', '视频', '开场片', '品牌片', '看个视频', '影片', '短片', '放一段片子', '宣传'],
+      type: 'media',
+      data: {
+        kind: 'video',
+        src: 'media/film.mp4',
+        poster: 'media/film-poster.png',
+        meta: '1280 × 720 · 18 秒 · 2024 版'
+      }
+    },
+    {
+      id: 'deck',
+      no: 'M2',
+      kicker: '演示文稿',
+      title: '产品与客户 PPT',
+      summary: '五页精简版，讲清产品矩阵与标杆客户，可逐页翻。',
+      ask: '看一下产品 PPT',
+      say: '把产品那份 PPT 放出来',
+      keys: ['PPT', '演示文稿', '幻灯片', '产品介绍', '产品资料', '客户案例页', '那份PPT', '课件'],
+      type: 'media',
+      data: {
+        kind: 'slides',
+        slides: [
+          'media/deck-1.png',
+          'media/deck-2.png',
+          'media/deck-3.png',
+          'media/deck-4.png',
+          'media/deck-5.png'
+        ],
+        poster: 'media/deck-1.png',
+        meta: '5 页 · 由 PPT 导出为图片'
+      }
     }
   ]
 };

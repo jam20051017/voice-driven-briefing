@@ -8,6 +8,8 @@ window.APP_CONFIG = {
     timeout: 2500
   },
   retrieval: {
+    /* 向量检索开关：'auto' 自动，'off' 只用关键词（老机器更省内存），'on' 强制 */
+    vector: 'auto',
     /* 重排权重：向量 / 关键词 / 命中词 / 上下文 */
     wVec: 0.54,
     wLex: 0.28,
